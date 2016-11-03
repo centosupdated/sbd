@@ -15,10 +15,10 @@
 
 # Please submit bugfixes or comments via http://bugs.opensuse.org/
 #
-%global commit 1ee3503cbc52b73876b6aae5471d3b6f7c092bf5
+%global commit c511b0692784a7085df4b1ae35748fb318fa79ee
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-%global github_owner beekhof
-%global buildnum 5
+%global github_owner Clusterlabs
+%global buildnum 21
 
 Name:           sbd
 Summary:        Storage-based death
@@ -43,10 +43,6 @@ BuildRequires:  libxml2-devel
 BuildRequires:  pkgconfig
 BuildRequires:  python-devel
 Patch1:         sbd-no-storage-option.patch
-Patch2:         sbd-local-debug.patch
-Patch3:         sbd-pcmk-health.patch
-Patch4:         sbd-proc-pid.patch
-Patch5:         sbd-timeout-in-seconds.patch
 
 %if 0%{?rhel} > 0
 ExclusiveArch: i686 x86_64 s390x
@@ -84,6 +80,7 @@ rm -rf ${RPM_BUILD_ROOT}%{_mandir}/man8/sbd*
 
 %if %{defined _unitdir}
 install -D -m 0644 src/sbd.service $RPM_BUILD_ROOT/%{_unitdir}/sbd.service
+install -D -m 0644 src/sbd_remote.service $RPM_BUILD_ROOT/%{_unitdir}/sbd_remote.service
 %endif
 
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
@@ -97,12 +94,15 @@ rm -rf %{buildroot}
 %if %{defined _unitdir}
 %post
 %systemd_post sbd.service
+%systemd_post sbd_remote.service
 
 %preun
 %systemd_preun sbd.service
+%systemd_preun sbd_remote.service
 
 %postun
 %systemd_postun sbd.service
+%systemd_postun sbd_remote.service
 %endif
 
 %files
@@ -110,13 +110,24 @@ rm -rf %{buildroot}
 %defattr(-,root,root)
 %config(noreplace) %{_sysconfdir}/sysconfig/sbd
 %{_sbindir}/sbd
+#%{_datadir}/sbd
 #doc %{_mandir}/man8/sbd*
 %if %{defined _unitdir}
 %{_unitdir}/sbd.service
+%{_unitdir}/sbd_remote.service
 %endif
 %doc COPYING
 
 %changelog
+* Fri Apr 15 2016 <kwenning@redhat.com> - 1.2.1-21
+- Rebuild for new pacemaker
+  Resolves: rhbz#1320400
+
+* Fri Apr 15 2016 <kwenning@redhat.com> - 1.2.1-20
+- tarball updated to c511b0692784a7085df4b1ae35748fb318fa79ee
+  from https://github.com/Clusterlabs/sbd
+  Resolves: rhbz#1324240
+
 * Thu Jul 23 2015 <abeekhof@redhat.com> - 1.2.1-5
 - Rebuild for pacemaker
 
