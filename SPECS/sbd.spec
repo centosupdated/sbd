@@ -15,20 +15,24 @@
 
 # Please submit bugfixes or comments via http://bugs.opensuse.org/
 #
-%global commit c511b0692784a7085df4b1ae35748fb318fa79ee
+%global commit 4968e9c8602fbb990bed63cc96ca18f62e2181db
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global github_owner Clusterlabs
-%global buildnum 21
+%global buildnum 3
 
 Name:           sbd
 Summary:        Storage-based death
 License:        GPLv2+
 Group:          System Environment/Daemons
-Version:        1.2.1
-#Release:        0.%{buildnum}.%{shortcommit}.git%{?dist}
+Version:        1.3.0
 Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
+Patch0:         01-Fix-sbd-inquisitor-Correctly-look-up-servant-by-devi.patch
+Patch1:         02-Fix-sbd-inquisitor-Do-not-create-duplicate-servants.patch
+Patch2:         03-Fix-cluster-servant-check-for-corosync-2Node-mode.patch
+Patch3:         04-Refactor-servant-type-helpers.patch
+Patch4:         05-Fix-disk-servant-signal-reset-request-via-exit-code.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -42,10 +46,9 @@ BuildRequires:  libuuid-devel
 BuildRequires:  libxml2-devel
 BuildRequires:  pkgconfig
 BuildRequires:  python-devel
-Patch1:         sbd-no-storage-option.patch
 
 %if 0%{?rhel} > 0
-ExclusiveArch: i686 x86_64 s390x
+ExclusiveArch: i686 x86_64 s390x ppc64le
 %endif
 
 %if %{defined systemd_requires}
@@ -55,7 +58,6 @@ ExclusiveArch: i686 x86_64 s390x
 %description
 
 This package contains the storage-based death functionality.
-Currently it is limited to watchdog integration.
 
 ###########################################################
 
@@ -67,7 +69,7 @@ Currently it is limited to watchdog integration.
 %build
 autoreconf -i
 export CFLAGS="$RPM_OPT_FLAGS -Wall -Werror"
-%configure --disable-shared-disk
+%configure
 make %{?_smp_mflags}
 
 ###########################################################
@@ -76,7 +78,6 @@ make %{?_smp_mflags}
 
 make DESTDIR=$RPM_BUILD_ROOT LIBDIR=%{_libdir} install
 rm -rf ${RPM_BUILD_ROOT}%{_libdir}/stonith
-rm -rf ${RPM_BUILD_ROOT}%{_mandir}/man8/sbd*
 
 %if %{defined _unitdir}
 install -D -m 0644 src/sbd.service $RPM_BUILD_ROOT/%{_unitdir}/sbd.service
@@ -111,7 +112,7 @@ rm -rf %{buildroot}
 %config(noreplace) %{_sysconfdir}/sysconfig/sbd
 %{_sbindir}/sbd
 #%{_datadir}/sbd
-#doc %{_mandir}/man8/sbd*
+%doc %{_mandir}/man8/sbd*
 %if %{defined _unitdir}
 %{_unitdir}/sbd.service
 %{_unitdir}/sbd_remote.service
@@ -119,6 +120,30 @@ rm -rf %{buildroot}
 %doc COPYING
 
 %changelog
+* Wed Jun 7 2017 <kwenning@redhat.com> - 1.3.0-3
+- prevent creation of duplicate servants
+- check 2Node flag in corosync to support
+  2-node-clusters with shared disk fencing
+- move disk-triggered reboot/off/crashdump
+  to inquisitor to have sysrq observed by watchdog
+
+  Resolves: rhbz#1413951
+
+* Sun Mar 26 2017 <kwenning@redhat.com> - 1.3.0-1
+- rebase to upstream v1.3.0
+- remove watchdog-limitation from description
+  Resolves: rhbz#1413951
+
+* Mon Feb 27 2017 <kwenning@redhat.com> - 1.2.1-23
+- if shared-storage enabled check for node-name <= 63 chars
+  Resolves: rhbz#1413951
+
+* Tue Jan 31 2017 <kwenning@redhat.com> - 1.2.1-22
+- Rebuild with shared-storage enabled
+- Package original manpage
+- Added ppc64le target
+  Resolves: rhbz#1413951
+
 * Fri Apr 15 2016 <kwenning@redhat.com> - 1.2.1-21
 - Rebuild for new pacemaker
   Resolves: rhbz#1320400
@@ -131,7 +156,7 @@ rm -rf %{buildroot}
 * Thu Jul 23 2015 <abeekhof@redhat.com> - 1.2.1-5
 - Rebuild for pacemaker
 
-* Mon Jun 02 2015 <abeekhof@redhat.com> - 1.2.1-4
+* Tue Jun 02 2015 <abeekhof@redhat.com> - 1.2.1-4
 - Include the dist tag in the release string
 - Rebuild for new pacemaker
 
