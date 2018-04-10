@@ -15,24 +15,22 @@
 
 # Please submit bugfixes or comments via http://bugs.opensuse.org/
 #
-%global commit 4968e9c8602fbb990bed63cc96ca18f62e2181db
+%global commit a74b4d25a3eb93fe1abbe6e3ebfd2b16cf48873f
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global github_owner Clusterlabs
-%global buildnum 3
+%global buildnum 7
 
 Name:           sbd
 Summary:        Storage-based death
 License:        GPLv2+
 Group:          System Environment/Daemons
-Version:        1.3.0
+Version:        1.3.1
 Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
-Patch0:         01-Fix-sbd-inquisitor-Correctly-look-up-servant-by-devi.patch
-Patch1:         02-Fix-sbd-inquisitor-Do-not-create-duplicate-servants.patch
-Patch2:         03-Fix-cluster-servant-check-for-corosync-2Node-mode.patch
-Patch3:         04-Refactor-servant-type-helpers.patch
-Patch4:         05-Fix-disk-servant-signal-reset-request-via-exit-code.patch
+Patch0:         0001-make-pacemaker-dlm-wait-for-sbd-start.patch
+Patch1:         0002-mention-timeout-caveat-with-SBD_DELAY_START.patch
+Patch2:         0003-Doc-sbd.8.pod-add-query-test-watchdog.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -96,6 +94,16 @@ rm -rf %{buildroot}
 %post
 %systemd_post sbd.service
 %systemd_post sbd_remote.service
+if [ $1 -ne 1 ] ; then
+	if systemctl --quiet is-enabled sbd.service 2>/dev/null
+	then
+		systemctl --quiet reenable sbd.service 2>/dev/null || :
+	fi
+	if systemctl --quiet is-enabled sbd_remote.service 2>/dev/null
+	then
+		systemctl --quiet reenable sbd_remote.service 2>/dev/null || :
+	fi
+fi
 
 %preun
 %systemd_preun sbd.service
@@ -120,6 +128,33 @@ rm -rf %{buildroot}
 %doc COPYING
 
 %changelog
+* Mon Jan 15 2018 <kwenning@redhat.com> - 1.3.1-7
+- reenable sbd on upgrade so that additional
+  links to make pacemaker properly depend on
+  sbd are created
+
+  Resolves: rhbz#1525981
+
+* Wed Jan 10 2018 <kwenning@redhat.com> - 1.3.1-5
+- add man sections for query- & test-watchdog
+
+  Resolves: rhbz#1462002
+
+* Wed Dec 20 2017 <kwenning@redhat.com> - 1.3.1-3
+- mention timeout caveat with SBD_DELAY_START
+  in configuration template
+- make systemd wait for sbd-start to finish
+  before starting pacemaker or dlm
+
+  Resolves: rhbz#1525981
+
+* Fri Nov 3 2017 <kwenning@redhat.com> - 1.3.1-2
+- rebase to upstream v1.3.1
+
+  Resolves: rhbz#1499864
+            rhbz#1468580
+            rhbz#1462002
+
 * Wed Jun 7 2017 <kwenning@redhat.com> - 1.3.0-3
 - prevent creation of duplicate servants
 - check 2Node flag in corosync to support
