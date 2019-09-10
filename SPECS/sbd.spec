@@ -25,7 +25,7 @@ Summary:        Storage-based death
 License:        GPLv2+
 Group:          System Environment/Daemons
 Version:        1.3.1
-Release:        %{buildnum}%{?dist}
+Release:        %{buildnum}%{?dist}.3
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
 Patch0:         0001-make-pacemaker-dlm-wait-for-sbd-start.patch
@@ -44,6 +44,10 @@ Patch12:        0013-Refactor-sbd-common-separate-assignment-and-comparis.patch
 Patch13:        0014-Fix-sbd-common-avoid-statting-potential-links.patch
 Patch14:        0015-Refactor-use-pacemaker-s-new-pe-api-with-constructor.patch
 Patch15:        0016-Feature-make-timeout-action-executed-by-sbd-configur.patch
+Patch16:        0017-Fix-sbd-pacemaker-make-handling-of-cib-connection-lo.patch
+Patch17:        0018-Fix-sbd-pacemaker-bail-out-of-status-earlier.patch
+Patch18:        0019-Fix-sbd-pacemaker-assume-graceful-exit-if-leftovers-.patch
+Patch19:        0020-Fix-sbd-pacemaker-check-for-shutdown-attribute-on-ev.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -59,7 +63,7 @@ BuildRequires:  pkgconfig
 BuildRequires:  systemd
 
 %if 0%{?rhel} > 0
-ExclusiveArch: i686 x86_64 s390x ppc64le aarch64 %{arm}
+ExclusiveArch: i686 x86_64 s390x ppc64le aarch64
 %endif
 
 %if %{defined systemd_requires}
@@ -141,8 +145,21 @@ fi
 %doc COPYING
 
 %changelog
-* Mon May 20 2019 Pablo Greco <pgreco@centosproject.org> - 1.3.1-18
-- Allow building in armhfp
+* Mon Aug 26 2019 Klaus Wenninger <kwenning@redhat.com> - 1.3.1-18.3
+- added missing patch
+
+  Resolves: rhbz#1734061
+
+* Fri Aug 16 2019 Klaus Wenninger <kwenning@redhat.com> - 1.3.1-18.2
+- check for shutdown attribute on every cib-diff
+
+  Resolves: rhbz#1734061
+
+* Tue Jul 30 2019 Klaus Wenninger <kwenning@redhat.com> - 1.3.1-18.1
+- assume graceful pacemaker exit if leftovers are unmanaged
+- make handling of cib-connection loss more robust
+
+  Resolves: rhbz#1734061
 
 * Mon Dec 17 2018 Klaus Wenninger <kwenning@redhat.com> - 1.3.1-18
 - make timeout-action executed by sbd configurable
