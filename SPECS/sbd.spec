@@ -25,12 +25,14 @@ Summary:        Storage-based death
 License:        GPLv2+
 Group:          System Environment/Daemons
 Version:        1.4.0
-Release:        %{buildnum}%{?dist}
+Release:        %{buildnum}%{?dist}.3
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
 Patch0:         0001-Fix-sbd-cluster-finalize-cmap-connection-if-disconne.patch
 Patch1:         0002-Fix-sbd-pacemaker-make-handling-of-cib-connection-lo.patch
 Patch2:         0003-Fix-sbd-pacemaker-bail-out-of-status-earlier.patch
+Patch12:        0013-Fix-sbd-pacemaker-assume-graceful-exit-if-leftovers-.patch
+Patch15:        0016-Fix-sbd-pacemaker-check-for-shutdown-attribute-on-ev.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -128,6 +130,21 @@ fi
 %doc COPYING
 
 %changelog
+* Thu Aug 16 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4.3
+- check for shutdown attribute on every cib-diff
+
+  Resolves: rhbz#1732334
+
+* Thu Aug 1 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4.2
+- rebuild using correct target
+
+  Resolves: rhbz#1732334
+
+* Tue Jul 30 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4.1
+- assume graceful pacemaker exit if leftovers are unmanaged
+
+  Resolves: rhbz#1732334
+
 * Tue Mar 26 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4
 - fix possible null-pointer-access just introduced
 
