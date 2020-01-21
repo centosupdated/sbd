@@ -15,47 +15,35 @@
 
 # Please submit bugfixes or comments via http://bugs.opensuse.org/
 #
-%global commit 7f33d1a409d0a4e2cd69946688c48eaa8f3c5d26
+%global commit 25fce8a7d5e8cd5abc2379077381b10bd6cec183
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global github_owner Clusterlabs
-%global buildnum 10 
+%global buildnum 2
 
 Name:           sbd
 Summary:        Storage-based death
 License:        GPLv2+
 Group:          System Environment/Daemons
-Version:        1.4.0
+Version:        1.4.1
 Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
-Patch0:         0001-Fix-sbd-cluster-finalize-cmap-connection-if-disconne.patch
-Patch1:         0002-Fix-sbd-pacemaker-make-handling-of-cib-connection-lo.patch
-Patch2:         0003-Fix-sbd-pacemaker-bail-out-of-status-earlier.patch
-Patch3:         0004-Doc-sbd.8.pod-use-the-generic-term-cluster-services-.patch
-Patch4:         0005-Doc-sbd.sysconfig-watchdog-timeout-set-in-the-on-dis.patch
-Patch5:         0006-Refactor-fail-earlier-on-invalid-servants.patch
-Patch6:         0007-Fix-sbd-inquisitor-overhaul-device-list-parser.patch
-Patch7:         0008-Refactor-sbd-common-no-reason-for-stack-hogger-havin.patch
-Patch8:         0009-Sanity-sbd-inquisitor-free-timeout-action-on-bail-ou.patch
-Patch9:         0010-Sanity-sbd-md-prevent-unrealistic-overflow-on-sector.patch
-Patch10:        0011-Sanity-sbd-md-remove-some-left-over-code.patch
-Patch11:        0012-Fix-sbd-common-query-rt-budget-0-otherwise-try-movin.patch
-Patch12:        0013-Fix-sbd-pacemaker-assume-graceful-exit-if-leftovers-.patch
-Patch13:        0014-Fix-sbd-cluster-periodically-check-corosync-daemon-l.patch
-Patch14:        0015-build-say-library-when-missing-cmap-not-package-to-a.patch
+Patch1:         0001-Fix-regressions.sh-make-parameter-passing-consistent.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
 BuildRequires:  libuuid-devel
 BuildRequires:  glib2-devel
 BuildRequires:  libaio-devel
-BuildRequires:  corosynclib-devel
+BuildRequires:  corosync-devel
 BuildRequires:  pacemaker-libs-devel > 1.1.12
 BuildRequires:  libtool
 BuildRequires:  libuuid-devel
 BuildRequires:  libxml2-devel
 BuildRequires:  pkgconfig
 BuildRequires:  systemd
+BuildRequires:  make
+Conflicts:      fence-agents-sbd < 4.2.1-38
 
 %if 0%{?rhel} > 0
 ExclusiveArch: i686 x86_64 s390x ppc64le aarch64
@@ -69,15 +57,28 @@ ExclusiveArch: i686 x86_64 s390x ppc64le aarch64
 
 This package contains the storage-based death functionality.
 
+%package tests
+Summary:        Storage-based death environment for regression tests
+License:        GPLv2+
+Group:          System Environment/Daemons
+
+%description tests
+This package provides an environment + testscripts for
+regression-testing sbd.
+
 ###########################################################
 
 %prep
 %autosetup -n %{name}-%{commit} -p1
+%ifarch s390x s390
+sed -i src/sbd.sysconfig -e "s/Default: 5/Default: 15/"
+sed -i src/sbd.sysconfig -e "s/SBD_WATCHDOG_TIMEOUT=5/SBD_WATCHDOG_TIMEOUT=15/"
+%endif
 
 ###########################################################
 
 %build
-autoreconf -i
+./autogen.sh
 export CFLAGS="$RPM_OPT_FLAGS -Wall -Werror"
 %configure
 make %{?_smp_mflags}
@@ -89,6 +90,7 @@ make %{?_smp_mflags}
 make DESTDIR=$RPM_BUILD_ROOT LIBDIR=%{_libdir} install
 rm -rf ${RPM_BUILD_ROOT}%{_libdir}/stonith
 
+install -D -m 0755 tests/regressions.sh $RPM_BUILD_ROOT/usr/share/sbd/regressions.sh
 %if %{defined _unitdir}
 install -D -m 0644 src/sbd.service $RPM_BUILD_ROOT/%{_unitdir}/sbd.service
 install -D -m 0644 src/sbd_remote.service $RPM_BUILD_ROOT/%{_unitdir}/sbd_remote.service
@@ -96,6 +98,10 @@ install -D -m 0644 src/sbd_remote.service $RPM_BUILD_ROOT/%{_unitdir}/sbd_remote
 
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 install -m 644 src/sbd.sysconfig ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/sbd
+
+# Don't package static libs
+find %{buildroot} -name '*.a' -type f -print0 | xargs -0 rm -f
+find %{buildroot} -name '*.la' -type f -print0 | xargs -0 rm -f
 
 ###########################################################
 
@@ -132,6 +138,7 @@ fi
 %config(noreplace) %{_sysconfdir}/sysconfig/sbd
 %{_sbindir}/sbd
 #%{_datadir}/sbd
+%exclude %{_datadir}/sbd/regressions.sh
 %doc %{_mandir}/man8/sbd*
 %if %{defined _unitdir}
 %{_unitdir}/sbd.service
@@ -139,7 +146,31 @@ fi
 %endif
 %doc COPYING
 
+%files tests
+###########################################################
+%defattr(-,root,root)
+%dir %{_datadir}/sbd
+%{_datadir}/sbd/regressions.sh
+%{_libdir}/libsbdtestbed*
+
 %changelog
+* Wed Nov 20 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-2
+- silence coverity regarding inconsistent parameter passing
+- adapt fence-agents-dependency from upstream to distribution
+
+  Resolves: rhbz#1769305
+
+* Tue Nov 19 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-1
+- rebase to upstream v1.4.0
+
+  Resolves: rhbz#1769305
+  Resolves: rhbz#1768906
+
+* Fri Aug 16 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-15
+- check for shutdown attribute on every cib-diff
+
+  Resolves: rhbz#1718296
+
 * Wed Jun 12 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-10
 - added missing patches to git
 
