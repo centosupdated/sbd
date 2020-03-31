@@ -18,20 +18,31 @@
 %global commit 7f33d1a409d0a4e2cd69946688c48eaa8f3c5d26
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global github_owner Clusterlabs
-%global buildnum 4
+%global buildnum 15
 
 Name:           sbd
 Summary:        Storage-based death
 License:        GPLv2+
 Group:          System Environment/Daemons
 Version:        1.4.0
-Release:        %{buildnum}%{?dist}.3
+Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
 Patch0:         0001-Fix-sbd-cluster-finalize-cmap-connection-if-disconne.patch
 Patch1:         0002-Fix-sbd-pacemaker-make-handling-of-cib-connection-lo.patch
 Patch2:         0003-Fix-sbd-pacemaker-bail-out-of-status-earlier.patch
+Patch3:         0004-Doc-sbd.8.pod-use-the-generic-term-cluster-services-.patch
+Patch4:         0005-Doc-sbd.sysconfig-watchdog-timeout-set-in-the-on-dis.patch
+Patch5:         0006-Refactor-fail-earlier-on-invalid-servants.patch
+Patch6:         0007-Fix-sbd-inquisitor-overhaul-device-list-parser.patch
+Patch7:         0008-Refactor-sbd-common-no-reason-for-stack-hogger-havin.patch
+Patch8:         0009-Sanity-sbd-inquisitor-free-timeout-action-on-bail-ou.patch
+Patch9:         0010-Sanity-sbd-md-prevent-unrealistic-overflow-on-sector.patch
+Patch10:        0011-Sanity-sbd-md-remove-some-left-over-code.patch
+Patch11:        0012-Fix-sbd-common-query-rt-budget-0-otherwise-try-movin.patch
 Patch12:        0013-Fix-sbd-pacemaker-assume-graceful-exit-if-leftovers-.patch
+Patch13:        0014-Fix-sbd-cluster-periodically-check-corosync-daemon-l.patch
+Patch14:        0015-build-say-library-when-missing-cmap-not-package-to-a.patch
 Patch15:        0016-Fix-sbd-pacemaker-check-for-shutdown-attribute-on-ev.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
@@ -130,20 +141,38 @@ fi
 %doc COPYING
 
 %changelog
-* Thu Aug 16 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4.3
+* Fri Aug 16 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-15
 - check for shutdown attribute on every cib-diff
 
-  Resolves: rhbz#1732334
+  Resolves: rhbz#1713023
 
-* Thu Aug 1 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4.2
-- rebuild using correct target
+* Tue Aug 13 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-14
+- rebuild with updated brew-root
 
-  Resolves: rhbz#1732334
+  Resolves: rhbz#1718297
+  Resolves: rhbz#1713023
+  Resolves: rhbz#1732368
 
-* Tue Jul 30 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4.1
-- assume graceful pacemaker exit if leftovers are unmanaged
+* Fri Aug 9 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-13
+- properly increment release
 
-  Resolves: rhbz#1732334
+  Resolves: rhbz#1718297
+  Resolves: rhbz#1713023
+  Resolves: rhbz#1732368
+
+* Fri Aug 9 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-12
+- rebuild with updated brew-root
+
+  Resolves: rhbz#1718297
+  Resolves: rhbz#1713023
+  Resolves: rhbz#1732368
+
+* Tue Jul 23 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-11
+- synchronize with rhel-8.1.0
+
+  Resolves: rhbz#1718297
+  Resolves: rhbz#1713023
+  Resolves: rhbz#1732368
 
 * Tue Mar 26 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.0-4
 - fix possible null-pointer-access just introduced
