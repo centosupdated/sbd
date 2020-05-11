@@ -47,7 +47,7 @@ BuildRequires:  make
 Conflicts:      fence-agents-sbd < 4.2.1-38
 
 %if 0%{?rhel} > 0
-ExclusiveArch: i686 x86_64 s390x ppc64le aarch64
+ExclusiveArch: i686 x86_64 s390x ppc64le aarch64 %{arm}
 %endif
 
 %if %{defined systemd_requires}
