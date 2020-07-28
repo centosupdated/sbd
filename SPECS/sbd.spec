@@ -18,7 +18,7 @@
 %global commit 25fce8a7d5e8cd5abc2379077381b10bd6cec183
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global github_owner Clusterlabs
-%global buildnum 5
+%global buildnum 6
 
 Name:           sbd
 Summary:        Storage-based death
@@ -31,6 +31,9 @@ Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{n
 Patch1:         0001-Fix-regressions.sh-make-parameter-passing-consistent.patch
 Patch2:         0002-Doc-add-environment-section-to-man-page.patch
 Patch3:         0003-Fix-sbd-pacemaker-handle-new-no_quorum_demote.patch
+Patch4:         0004-Fix-sbd-cluster-match-qdevice-sync_timeout-against-w.patch
+Patch5:         0005-Fix-sbd-pacemaker-sync-with-pacemakerd-for-robustnes.patch
+Patch6:         0006-Fix-make-syncing-of-pacemaker-resource-startup-confi.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -46,6 +49,7 @@ BuildRequires:  pkgconfig
 BuildRequires:  systemd
 BuildRequires:  make
 Conflicts:      fence-agents-sbd < 4.2.1-38
+Requires:       pacemaker >= 2.0.4-5
 
 %if 0%{?rhel} > 0
 ExclusiveArch: i686 x86_64 s390x ppc64le aarch64
@@ -76,6 +80,7 @@ regression-testing sbd.
 sed -i src/sbd.sysconfig -e "s/Default: 5/Default: 15/"
 sed -i src/sbd.sysconfig -e "s/SBD_WATCHDOG_TIMEOUT=5/SBD_WATCHDOG_TIMEOUT=15/"
 %endif
+sed -i src/sbd.sysconfig -e "s/SBD_SYNC_RESOURCE_STARTUP=no/SBD_SYNC_RESOURCE_STARTUP=yes/"
 
 ###########################################################
 
@@ -156,6 +161,13 @@ fi
 %{_libdir}/libsbdtestbed*
 
 %changelog
+* Mon Jul 27 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-6
+- match qdevice-sync_timeout against wd-timeout
+- sync startup/shutdown via pacemakerd-api
+
+  Resolves: rhbz#1703128
+  Resolves: rhbz#1743726
+
 * Wed Jun 24 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-5
 - rebuild against pacemaker having new no_quorum_demote
 
