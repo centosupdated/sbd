@@ -18,7 +18,7 @@
 %global commit 25fce8a7d5e8cd5abc2379077381b10bd6cec183
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global github_owner Clusterlabs
-%global buildnum 2
+%global buildnum 5
 
 Name:           sbd
 Summary:        Storage-based death
@@ -29,6 +29,8 @@ Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
 Patch1:         0001-Fix-regressions.sh-make-parameter-passing-consistent.patch
+Patch2:         0002-Doc-add-environment-section-to-man-page.patch
+Patch3:         0003-Fix-sbd-pacemaker-handle-new-no_quorum_demote.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -154,6 +156,22 @@ fi
 %{_libdir}/libsbdtestbed*
 
 %changelog
+* Wed Jun 24 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-5
+- rebuild against pacemaker having new no_quorum_demote
+
+  Resolves: rhbz#1850078
+
+* Wed Jun 24 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-4
+- handle new no_quorum_demote in pacemaker
+
+  Resolves: rhbz#1850078
+
+* Mon Feb 17 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-3
+- append the man-page by a section auto-generated from
+  sbd.sysconfig
+
+  Resolves: rhbz#1803826
+
 * Wed Nov 20 2019 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-2
 - silence coverity regarding inconsistent parameter passing
 - adapt fence-agents-dependency from upstream to distribution
