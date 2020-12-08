@@ -15,25 +15,28 @@
 
 # Please submit bugfixes or comments via http://bugs.opensuse.org/
 #
-%global commit 25fce8a7d5e8cd5abc2379077381b10bd6cec183
-%global shortcommit %(c=%{commit}; echo ${c:0:7})
+%global commit bfeee963f7363720da91a018045ca6746d822ba0
 %global github_owner Clusterlabs
-%global buildnum 7
+%global buildnum 1
+
+%ifarch s390x s390
+# minimum timeout on LPAR diag288 watchdog is 15s
+%global watchdog_timeout_default 15
+%else
+%global watchdog_timeout_default 5
+%endif
+
+%global sync_resource_startup_default yes
+%global sync_resource_startup_sysconfig yes
 
 Name:           sbd
 Summary:        Storage-based death
 License:        GPLv2+
 Group:          System Environment/Daemons
-Version:        1.4.1
+Version:        1.4.2
 Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
-Patch1:         0001-Fix-regressions.sh-make-parameter-passing-consistent.patch
-Patch2:         0002-Doc-add-environment-section-to-man-page.patch
-Patch3:         0003-Fix-sbd-pacemaker-handle-new-no_quorum_demote.patch
-Patch4:         0004-Fix-sbd-cluster-match-qdevice-sync_timeout-against-w.patch
-Patch5:         0005-Fix-sbd-pacemaker-sync-with-pacemakerd-for-robustnes.patch
-Patch6:         0006-Fix-make-syncing-of-pacemaker-resource-startup-confi.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -49,7 +52,7 @@ BuildRequires:  pkgconfig
 BuildRequires:  systemd
 BuildRequires:  make
 Conflicts:      fence-agents-sbd < 4.2.1-38
-Conflicts:      pacemaker-libs < 2.0.4-5
+Conflicts:      pacemaker-libs < 2.0.5-4
 
 %if 0%{?rhel} > 0
 ExclusiveArch: i686 x86_64 s390x ppc64le aarch64
@@ -76,18 +79,15 @@ regression-testing sbd.
 
 %prep
 %autosetup -n %{name}-%{commit} -p1
-%ifarch s390x s390
-sed -i src/sbd.sysconfig -e "s/Default: 5/Default: 15/"
-sed -i src/sbd.sysconfig -e "s/SBD_WATCHDOG_TIMEOUT=5/SBD_WATCHDOG_TIMEOUT=15/"
-%endif
-sed -i src/sbd.sysconfig -e "s/SBD_SYNC_RESOURCE_STARTUP=no/SBD_SYNC_RESOURCE_STARTUP=yes/"
 
 ###########################################################
 
 %build
 ./autogen.sh
 export CFLAGS="$RPM_OPT_FLAGS -Wall -Werror"
-%configure
+%configure --with-watchdog-timeout-default=%{watchdog_timeout_default} \
+           --with-sync-resource-startup-default=%{sync_resource_startup_default} \
+           --with-sync-resource-startup-sysconfig=%{sync_resource_startup_sysconfig}
 make %{?_smp_mflags}
 
 ###########################################################
@@ -144,7 +144,8 @@ fi
 %defattr(-,root,root)
 %config(noreplace) %{_sysconfdir}/sysconfig/sbd
 %{_sbindir}/sbd
-#%{_datadir}/sbd
+%{_datadir}/sbd
+%{_datadir}/pkgconfig/sbd.pc
 %exclude %{_datadir}/sbd/regressions.sh
 %doc %{_mandir}/man8/sbd*
 %if %{defined _unitdir}
@@ -161,6 +162,15 @@ fi
 %{_libdir}/libsbdtestbed*
 
 %changelog
+* Thu Dec 3 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.2-1
+- rebase to upstream v1.4.2
+- make sbd default to do pacemakerd-api handshake
+- conflict with pacemaker-libs < 2.0.5-4 to assure pacemaker
+  is defaulting to pacemakerd-api handshake
+
+  Resolves: rhbz#1903730
+  Resolves: rhbz#1873135
+
 * Thu Jul 30 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.1-7
 - conflict with pacemaker-libs < 2.0.4-5 instead of requiring
   a minimum pacemaker version
