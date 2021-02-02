@@ -17,7 +17,7 @@
 #
 %global commit bfeee963f7363720da91a018045ca6746d822ba0
 %global github_owner Clusterlabs
-%global buildnum 1
+%global buildnum 2
 
 %ifarch s390x s390
 # minimum timeout on LPAR diag288 watchdog is 15s
@@ -37,6 +37,7 @@ Version:        1.4.2
 Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
+Patch1:         0001-Doc-adapt-description-of-startup-shutdown-sync.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -162,6 +163,12 @@ fi
 %{_libdir}/libsbdtestbed*
 
 %changelog
+* Thu Jan 28 2021 Klaus Wenninger <kwenning@redhat.com> - 1.4.2-2
+- update SBD_SYNC_RESOURCE_STARTUP description for
+  configurable default
+
+  Resolves: rhbz#1915874
+
 * Thu Dec 3 2020 Klaus Wenninger <kwenning@redhat.com> - 1.4.2-1
 - rebase to upstream v1.4.2
 - make sbd default to do pacemakerd-api handshake
