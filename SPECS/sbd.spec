@@ -15,7 +15,7 @@
 
 # Please submit bugfixes or comments via http://bugs.opensuse.org/
 #
-%global longcommit d7f447d689da52897e190114c448d1129f3c5f72
+%global longcommit 6bb085f5704dd4c3841c79504f2aed2228e6d76a
 %global shortcommit %(echo %{longcommit}|cut -c1-8)
 %global modified %(echo %{longcommit}-|cut -f2 -d-)
 %global github_owner Clusterlabs
@@ -48,14 +48,10 @@
 Name:           sbd
 Summary:        Storage-based death
 License:        GPLv2+
-Version:        1.5.0
-Release:        %{buildnum}%{?dist}.1
+Version:        1.5.1
+Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{longcommit}/%{name}-%{longcommit}.tar.gz
-Patch0:         0001-Build-Fix-correctly-derive-package-version-from-git.patch
-Patch1:         0002-Refactor-sbd-inquisitor-functionize-striping-leading.patch
-Patch2:         0003-Log-sbd-inquisitor-tell-the-actual-watchdog-device-s.patch
-Patch3:         0004-Fix-sbd-inquisitor-tolerate-and-strip-any-leading-sp.patch
 BuildRequires:  autoconf
 BuildRequires:  automake
 BuildRequires:  libuuid-devel
@@ -107,7 +103,8 @@ regression-testing sbd.
 export CFLAGS="$RPM_OPT_FLAGS -Wall -Werror"
 %configure --with-watchdog-timeout-default=%{watchdog_timeout_default} \
            --with-sync-resource-startup-default=%{?with_sync_resource_startup_default:yes}%{!?with_sync_resource_startup_default:no} \
-           --with-sync-resource-startup-sysconfig=%{sync_resource_startup_sysconfig}
+           --with-sync-resource-startup-sysconfig=%{sync_resource_startup_sysconfig} \
+           --runstatedir=%{_rundir}
 make %{?_smp_mflags}
 
 ###########################################################
@@ -179,6 +176,19 @@ fi
 %{_libdir}/libsbdtestbed*
 
 %changelog
+* Mon Dec 6 2021 Klaus Wenninger <kwenning@redhat.com> - 1.5.1-2
+- obviously autoconf is defining runstatedir - but with a
+  wrong default - directly hand it over to configure
+  and skip --with-runstatedir implemented in configure.ac
+  for older versions of autoconf
+
+  Resolves: rhbz#2011707
+
+* Wed Dec 1 2021 Klaus Wenninger <kwenning@redhat.com> - 1.5.1-1
+- rebase to upstream v1.5.1
+
+  Resolves: rhbz#2013261
+
 * Tue Aug 10 2021 Mohan Boddu <mboddu@redhat.com> - 1.5.0-2.1
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
