@@ -19,7 +19,7 @@
 %global shortcommit %(echo %{longcommit}|cut -c1-8)
 %global modified %(echo %{longcommit}-|cut -f2 -d-)
 %global github_owner Clusterlabs
-%global buildnum 1
+%global buildnum 2
 
 %ifarch s390x s390
 # minimum timeout on LPAR diag288 watchdog is 15s
@@ -53,6 +53,7 @@ Version:        1.5.1
 Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{longcommit}/%{name}-%{longcommit}.tar.gz
+Patch0:         0001-Fix-Be-a-bit-more-descriptive-on-issues-opening-watc.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -182,6 +183,11 @@ fi
 %{_libdir}/libsbdtestbed*
 
 %changelog
+* Fri Jul 15 2022 Klaus Wenninger <kwenning@redhat.com> - 1.5.1-2
+- Be a bit more descriptive on issues opening watchdog-devices
+
+  Resolves: rhbz#1841402
+
 * Wed Dec 1 2021 Klaus Wenninger <kwenning@redhat.com> - 1.5.1-1
 - rebase to upstream v1.5.1
 
