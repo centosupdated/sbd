@@ -19,7 +19,7 @@
 %global shortcommit %(echo %{longcommit}|cut -c1-8)
 %global modified %(echo %{longcommit}-|cut -f2 -d-)
 %global github_owner Clusterlabs
-%global buildnum 2
+%global buildnum 3
 
 %ifarch s390x s390
 # minimum timeout on LPAR diag288 watchdog is 15s
@@ -52,6 +52,7 @@ Version:        1.5.1
 Release:        %{buildnum}%{?dist}
 Url:            https://github.com/%{github_owner}/%{name}
 Source0:        https://github.com/%{github_owner}/%{name}/archive/%{longcommit}/%{name}-%{longcommit}.tar.gz
+Patch0:         0001-Fix-Be-a-bit-more-descriptive-on-issues-opening-watc.patch
 BuildRequires:  autoconf
 BuildRequires:  automake
 BuildRequires:  libuuid-devel
@@ -176,6 +177,11 @@ fi
 %{_libdir}/libsbdtestbed*
 
 %changelog
+* Mon Jul 18 2022 Klaus Wenninger <kwenning@redhat.com> - 1.5.1-3
+- Be a bit more descriptive on issues opening watchdog-devices
+
+  Resolves: rhbz#2108122
+
 * Mon Dec 6 2021 Klaus Wenninger <kwenning@redhat.com> - 1.5.1-2
 - obviously autoconf is defining runstatedir - but with a
   wrong default - directly hand it over to configure
